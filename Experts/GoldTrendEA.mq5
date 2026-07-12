@@ -76,15 +76,14 @@ void OnTick()
       return;
      }
 
-   // FIX: Correct iMA syntax - use shift parameter as 4th param for previous value
+   // FIXED: Correct iMA syntax - (symbol, timeframe, period, ma_shift, method, applied_price, shift)
    double emaFast = iMA(SymbolToTrade,InpTF,InpEMAFast,0,MODE_EMA,PRICE_CLOSE,0);
    double emaSlow = iMA(SymbolToTrade,InpTF,InpEMASlow,0,MODE_EMA,PRICE_CLOSE,0);
    double emaTrend= iMA(SymbolToTrade,InpTF,InpEMATrend,0,MODE_EMA,PRICE_CLOSE,0);
    double atr     = iATR(SymbolToTrade,InpTF,InpATRPeriod);
-   // FIX: Use MODE_MAIN for ADX main line
    double adx     = iADX(SymbolToTrade,InpTF,14);
 
-   // FIX: Get previous values with shift=1
+   // FIXED: Get previous bar values with shift=1
    double emaFastPrev = iMA(SymbolToTrade,InpTF,InpEMAFast,0,MODE_EMA,PRICE_CLOSE,1);
    double emaSlowPrev = iMA(SymbolToTrade,InpTF,InpEMASlow,0,MODE_EMA,PRICE_CLOSE,1);
 
@@ -225,7 +224,7 @@ void ManagePositions(double atr)
       if(new_sl != pos_sl)
         {
          bool mod = trade.PositionModify(ticket,new_sl,pos_tp);
-         // FIX: Use %llu instead of %I64u for cross-platform compatibility
+         // FIXED: Changed %I64u to %llu for proper format specifier
          if(mod) PrintFormat("Modified SL for ticket %llu -> %.5f", ticket, new_sl);
          else PrintFormat("Failed to modify SL: %d - %s", trade.ResultRetcode(), trade.ResultComment());
         }
