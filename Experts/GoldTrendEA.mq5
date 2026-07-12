@@ -4,7 +4,7 @@
 //| Scaffold EA for XAUUSD M1                                         |
 //+------------------------------------------------------------------+
 #property copyright "scaffold"
-#property version   "0.2"
+#property version   "1.0"
 #property strict
 
 #include <Trade\Trade.mqh>
@@ -28,7 +28,6 @@ input double InpADXThreshold      = 20.0;        // ADX threshold to consider tr
 input double InpMaxDailyLossPct   = 5.0;         // percent of balance; stop trading if today's losses exceed this
 
 string SymbolToTrade;
-int    EMAFastHandle, EMASlowHandle, EMATrendHandle, ATRHandle, ADXHandle;
 
 double PointSize, TickValue, TickSize;
 double MinLot, MaxLot, LotStep;
@@ -44,18 +43,6 @@ int OnInit()
    MinLot    = SymbolInfoDouble(SymbolToTrade,SYMBOL_VOLUME_MIN);
    MaxLot    = SymbolInfoDouble(SymbolToTrade,SYMBOL_VOLUME_MAX);
    LotStep   = SymbolInfoDouble(SymbolToTrade,SYMBOL_VOLUME_STEP);
-
-   EMAFastHandle   = iMA(SymbolToTrade,InpTF,InpEMAFast,0,MODE_EMA,PRICE_CLOSE);
-   EMASlowHandle   = iMA(SymbolToTrade,InpTF,InpEMASlow,0,MODE_EMA,PRICE_CLOSE);
-   EMATrendHandle  = iMA(SymbolToTrade,InpTF,InpEMATrend,0,MODE_EMA,PRICE_CLOSE);
-   ATRHandle       = iATR(SymbolToTrade,InpTF,InpATRPeriod);
-   ADXHandle       = iADX(SymbolToTrade,InpTF,14); // default 14 for ADX
-
-   if(EMAFastHandle==INVALID_HANDLE || EMASlowHandle==INVALID_HANDLE || EMATrendHandle==INVALID_HANDLE || ATRHandle==INVALID_HANDLE || ADXHandle==INVALID_HANDLE)
-     {
-      Print("Indicator handle creation failed");
-      return(INIT_FAILED);
-     }
 
    Print("GoldTrendEA initialized for ", SymbolToTrade);
    return(INIT_SUCCEEDED);
@@ -89,11 +76,11 @@ void OnTick()
       return;
      }
 
-   double emaFast = iMA(SymbolToTrade,InpTF,InpEMAFast,0,MODE_EMA,PRICE_CLOSE,0);
-   double emaSlow = iMA(SymbolToTrade,InpTF,InpEMASlow,0,MODE_EMA,PRICE_CLOSE,0);
-   double emaTrend= iMA(SymbolToTrade,InpTF,InpEMATrend,0,MODE_EMA,PRICE_CLOSE,0);
-   double atr     = iATR(SymbolToTrade,InpTF,InpATRPeriod,0);
-   double adx     = iADX(SymbolToTrade,InpTF,14,MODE_MAIN,0);
+   double emaFast = iMA(SymbolToTrade,InpTF,InpEMAFast,0,MODE_EMA,PRICE_CLOSE);
+   double emaSlow = iMA(SymbolToTrade,InpTF,InpEMASlow,0,MODE_EMA,PRICE_CLOSE);
+   double emaTrend= iMA(SymbolToTrade,InpTF,InpEMATrend,0,MODE_EMA,PRICE_CLOSE);
+   double atr     = iATR(SymbolToTrade,InpTF,InpATRPeriod);
+   double adx     = iADX(SymbolToTrade,InpTF,14);
 
    double emaFastPrev = iMA(SymbolToTrade,InpTF,InpEMAFast,0,MODE_EMA,PRICE_CLOSE,1);
    double emaSlowPrev = iMA(SymbolToTrade,InpTF,InpEMASlow,0,MODE_EMA,PRICE_CLOSE,1);
@@ -136,7 +123,7 @@ int CountPositions()
       if(ticket==0) continue;
       if(!PositionSelectByTicket(ticket)) continue;
       string sym = PositionGetString(POSITION_SYMBOL);
-      long magic = PositionGetInteger(POSITION_MAGIC);
+      ulong magic = PositionGetInteger(POSITION_MAGIC);
       if(StringCompare(sym,SymbolToTrade)==0 && magic==InpMagic) cnt++;
      }
    return cnt;
@@ -164,9 +151,9 @@ void TryOpenPosition(const ENUM_ORDER_TYPE orderType,double atr)
    trade.SetExpertMagicNumber(InpMagic);
    bool res=false;
    if(orderType==ORDER_TYPE_BUY)
-      res = trade.Buy(lot,SymbolToTrade,0,sl_price,0,NULL,InpSlippage);
+      res = trade.Buy(lot,SymbolToTrade,0,sl_price,0);
    else
-      res = trade.Sell(lot,SymbolToTrade,0,sl_price,0,NULL,InpSlippage);
+      res = trade.Sell(lot,SymbolToTrade,0,sl_price,0);
 
    if(res)
      PrintFormat("Opened %s %.2f %s (SL %.5f)", EnumToString(orderType), lot, SymbolToTrade, sl_price);
@@ -209,13 +196,13 @@ void ManagePositions(double atr)
       if(!PositionSelectByTicket(ticket)) continue;
 
       string sym = PositionGetString(POSITION_SYMBOL);
-      long magic = PositionGetInteger(POSITION_MAGIC);
+      ulong magic = PositionGetInteger(POSITION_MAGIC);
       if(StringCompare(sym,SymbolToTrade)!=0 || magic!=InpMagic) continue;
 
       double pos_price = PositionGetDouble(POSITION_PRICE_OPEN);
       double pos_sl    = PositionGetDouble(POSITION_SL);
       double pos_tp    = PositionGetDouble(POSITION_TP);
-      long   type      = (long)PositionGetInteger(POSITION_TYPE);
+      ENUM_POSITION_TYPE type = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
 
       double new_sl = pos_sl;
       if(type==POSITION_TYPE_BUY)
@@ -269,7 +256,7 @@ bool IsDailyLossExceeded()
   }
 
 // get enum string helper
-string EnumToString(long orderType)
+string EnumToString(ENUM_ORDER_TYPE orderType)
   {
    switch(orderType)
      {
